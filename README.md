@@ -26,21 +26,14 @@ LD_PRELOAD=libenospace.so LIBENOSPACE_OPT=bytes \
 `LIBENOSPACE_OPT`
 : Specify whether the minimum available free disk space is calculated
 as a percentage or in bytes:
-
-```
-    percent: percentage of free disk space (default)
-    bytes: free disk space in bytes
-```
+* percent: percentage of free disk space (default)
+* bytes: free disk space in bytes
 
 `LIBENOSPACE_AVAIL`
 : Set the minimum free disk space.
-
-```
-    0: never enforce disk space limits
-    -1: always enforce disk space limits
-    >0: disk usage limit as percentage (default) or in bytes
-        (see `LIBENOSPACE_OPT`)
-```
+* `0`: never enforce disk space limits
+* `-1`: always enforce disk space limits
+* `>0`: disk usage limit as percentage (default) or in bytes (see `LIBENOSPACE_OPT`)
 
 `LIBENOSPACE_ERRNO`
 : Sets the value to return on write failures (default: ENOSPC).
@@ -50,48 +43,41 @@ as a percentage or in bytes:
 
 ## Limitations
 
-* libenospace requires the program to be dynamically linked
-
-  libenospace will not work with statically linked programs or programs
-  directly making syscalls.
-
+* libenospace requires the program to be dynamically linked: libenospace
+  will not work with statically linked programs or programs directly
+  making syscalls
 * currently libenospace only enforces usage limits on:
-
   * extfs (ext2, ext3, ext4)
   * ecryptfs
   * btrfs
-
 * usage limits apply to all filesystems the program accesses
-
-  For example, a program writing to /home and /opt may have writes to
-  /opt succeed while writes to /home fail, if /home does not have the
-  minimum available space.
-
-* overhead: for regular files, libenospace makes 2 additional syscalls
-  per write(2)
-
-  For all file descriptors (sockets, pipes, char devices), libenospace
-  calls `fstat(2)`.
-
+  * For example, a program writing to /home and /opt may have writes to
+    /opt succeed while writes to /home fail, if /home does not have the
+    minimum available space.
+* overhead
+  * for regular files, libenospace makes 2 additional syscalls per write(2)
+  * for all file descriptors (sockets, pipes, char devices), libenospace calls `fstat(2)`
 * disk usage limits do not check the number of inodes
-
-* disk usage limits apply to the following syscalls:
-
-  ```
-    write(2)
-    writev(2)
-    pwrite(2)
-    pwritev(2)
-  ```
+* disk usage limits apply to the following syscalls
+  * write(2)
+  * writev(2)
+  * pwrite(2)
+  * pwritev(2)
 
 ## Rationale
 
-Disk space is a shared resource. If multiple processes share disk space,
-any process can monopolize usage.
+### Disk Space Is a Shared Resource
 
-Processes may be otherwise isolated using Linux containers: running in
-separate namespaces, under unique UIDs, bind mounting directories on a
-common disk.
+If multiple processes share disk space, any process can monopolize usage.
+
+### Processes May Be Isolated Using Linux Containers
+
+Processes can run:
+* in separate namespaces
+* under unique UIDs
+* bind mounting directories on a common disk
+
+### Administrative Privileges
 
 Isolating disk usage usually requires administrative intervention and
 dedicating space to each process.
@@ -110,9 +96,7 @@ Bind mounts do not support disk usage limits.
 New partitions can be created for each process:
 
 * requires root privileges
-
 * a new partition must be created for each process
-
 * depending on the underlying file system and volume management, may be
   inflexible and may require interruption of service
 
@@ -121,32 +105,26 @@ New partitions can be created for each process:
 Create a sparse file on the disk and mount within the container:
 
 * requires root privileges
-
 * since loopback mounts are sparse files, no disk space is used
-
-  The disk image is sparse. If it is not used, actual disk usage is
-  minimal. If the disk is used at all, e.g., writing and deleting files,
-  the full disk image will eventually be used.
-
-  Since the loop device is created on an existing partition, care must
-  be taken to leave appropriate space for other processes.
+  * disk images are sparse
+    * if the disk mount is not used, actual disk usage is minimal
+    * if the disk is used at all, e.g., writing and deleting files,
+      the full disk image will eventually be used
+  * since the loop device is created on an existing partition, care must
+    be taken to leave appropriate space for other processes
 
 ### Disk Quota
 
 * requires root privileges
-
 * quotas are per user not per process
-
 * accounting overhead
-
 * the quota system is designed for administrators setting limits for
   human users, not for services running under a dedicated UID
 
 ### fuse
 
 * requires root privileges or setuid executables
-
-[fusequota](https://github.com/floriandejonckheere/fusequota)
+* alternatives: [fusequota](https://github.com/floriandejonckheere/fusequota)
 
 ### Resource Limits
 
@@ -176,13 +154,9 @@ yes > test
 ```
 
 * no special privileges required
-
 * can be set per process
-
 * only effective if the program writes to one file, e.g., a log
-
-  The process can write many files of the maximum file size
-  until the disk space is full or the inode limit is reached.
-
+  * the process can write many files of the maximum file size until
+    the disk space is full or the inode limit is reached
 * if the maximum file size is set to 0, the process can still create 0
   byte files and truncate existing files
