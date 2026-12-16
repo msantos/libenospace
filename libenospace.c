@@ -22,13 +22,14 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <sched.h>
+#include <stdatomic.h>
+
 #include <fcntl.h>
 
 #include <sys/vfs.h>
 
 #include <linux/magic.h>
-
-void _init(void);
 
 static ssize_t (*sys_write)(int fd, const void *buf, size_t count);
 ssize_t write(int fd, const void *buf, size_t count);
@@ -57,7 +58,10 @@ static int opt = LIBENOSPACE_OPT_PERCENT;
 static int libenospace_errno = ENOSPC;
 static char *debug;
 
-void _init(void) {
+static atomic_int libenospace_init_state =
+    0; /* 0: uninitialized, 1: initializing, 2: done */
+
+static void libenospace_init(void) {
   const char *err;
   char *env_avail;
   char *env_opt;
@@ -120,6 +124,7 @@ void _init(void) {
   if (opt == LIBENOSPACE_OPT_PERCENT && avail > 100)
     avail = 100;
 
+  (void)dlerror();
 #pragma GCC diagnostic ignored "-Wpedantic"
   sys_write = dlsym(RTLD_NEXT, "write");
 #pragma GCC diagnostic warning "-Wpedantic"
@@ -151,6 +156,29 @@ void _init(void) {
 
   if (err != NULL)
     (void)fprintf(stderr, "libenospace:dlsym (pwritev):%s\n", err);
+}
+
+static void libenospace_init_once(void) {
+  int expected = 0;
+
+  if (atomic_load_explicit(&libenospace_init_state, memory_order_acquire) == 2)
+    return;
+
+  if (atomic_compare_exchange_strong_explicit(
+          &libenospace_init_state, &expected, 1, memory_order_acq_rel,
+          memory_order_acquire)) {
+    libenospace_init();
+    atomic_store_explicit(&libenospace_init_state, 2, memory_order_release);
+    return;
+  }
+
+  while (atomic_load_explicit(&libenospace_init_state, memory_order_acquire) !=
+         2)
+    (void)sched_yield();
+}
+
+static void __attribute__((constructor)) libnoexec_constructor(void) {
+  libenospace_init_once();
 }
 
 static int quota(int fd) {
@@ -235,6 +263,13 @@ static int quota(int fd) {
 }
 
 ssize_t write(int fd, const void *buf, size_t count) {
+  libenospace_init_once();
+
+  if (sys_write == NULL) {
+    errno = ENOSYS;
+    return -1;
+  }
+
   if (quota(fd) < 0)
     return -1;
 
@@ -242,6 +277,13 @@ ssize_t write(int fd, const void *buf, size_t count) {
 }
 
 ssize_t writev(int fd, const struct iovec *iov, int iovcnt) {
+  libenospace_init_once();
+
+  if (sys_writev == NULL) {
+    errno = ENOSYS;
+    return -1;
+  }
+
   if (quota(fd) < 0)
     return -1;
 
@@ -249,6 +291,13 @@ ssize_t writev(int fd, const struct iovec *iov, int iovcnt) {
 }
 
 ssize_t pwrite(int fd, const void *buf, size_t count, off_t offset) {
+  libenospace_init_once();
+
+  if (sys_pwrite == NULL) {
+    errno = ENOSYS;
+    return -1;
+  }
+
   if (quota(fd) < 0)
     return -1;
 
@@ -256,6 +305,13 @@ ssize_t pwrite(int fd, const void *buf, size_t count, off_t offset) {
 }
 
 ssize_t pwritev(int fd, const struct iovec *iov, int iovcnt, off_t offset) {
+  libenospace_init_once();
+
+  if (sys_pwritev == NULL) {
+    errno = ENOSYS;
+    return -1;
+  }
+
   if (quota(fd) < 0)
     return -1;
 
