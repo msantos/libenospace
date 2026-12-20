@@ -2,7 +2,7 @@
 
 libenospace: set disk usage limits for a process
 
-libenospace works by intercepting calls to `write(2)` using `LD_PRELOAD`.
+libenospace works by intercepting [`write(2)`](https://man.iscode.ca/write.2) and other system calls using `LD_PRELOAD`.
 
 ## Build
 
@@ -59,10 +59,10 @@ as a percentage or in bytes:
   * for all file descriptors (sockets, pipes, char devices), libenospace calls `fstat(2)`
 * disk usage limits do not check the number of inodes
 * disk usage limits apply to the following syscalls
-  * write(2)
-  * writev(2)
-  * pwrite(2)
-  * pwritev(2)
+  * [write(2)](https://man.iscode.ca/write.2)
+  * [writev(2)](https://man.iscode.ca/writev.2)
+  * [pwrite(2)](https://man.iscode.ca/pwrite.2)
+  * [pwritev(2)](https://man.iscode.ca/pwritev.2)
 
 ## Rationale
 
