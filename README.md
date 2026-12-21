@@ -36,7 +36,7 @@ as a percentage or in bytes:
 * `>0`: disk usage limit as percentage (default) or in bytes (see `LIBENOSPACE_OPT`)
 
 `LIBENOSPACE_ERRNO`
-: Sets the value to return on write failures (default: ENOSPC).
+: Sets the value to return on write failures (default: [ENOSPC](https://man.iscode.ca/write.2#enospc)).
 
 `LIBENOSPACE_DEBUG`
 : Write errors and informational messages to stderr.
